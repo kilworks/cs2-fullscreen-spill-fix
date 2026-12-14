@@ -1,0 +1,47 @@
+Raw window and display measurements, 2026-12-14, local time.
+Monitor instance ids removed, everything else is as logged (DPI-aware process, sampled every 0.4 s).
+
+DISPLAY1 = primary 1920x1080 240 Hz monitor, DISPLAY2 = 1920x1080 120 Hz monitor on its right.
+In-game setting for every run: Fullscreen, 4:3, 1280x960, 239.964 Hz (cs2_video.txt: fullscreen=1, defaultres=1280, defaultresheight=960).
+
+== Run 1: CS2 started 14:24:28, default Windows settings ==
+
+[14:32:36.7]  minimized
+  DISPLAY1 1920x1080@240 pos=0,0      DISPLAY2 1920x1080@120 pos=1920,0
+  window rect=-32000,-32000 160x28
+[14:32:39.1]  alt-tab back into the game, display mode not switched yet
+  DISPLAY1 1920x1080@240 pos=0,0      DISPLAY2 1920x1080@120 pos=1920,0
+  window rect=0,0 1920x1080 client=1920x1080 style=0x96020000 foreground
+[14:32:39.6]  display mode switched, window did not follow
+  DISPLAY1 1280x960@240 pos=0,0       DISPLAY2 1920x1080@120 pos=1280,0
+  window rect=0,0 1920x1080 client=1920x1080 style=0x96020000 foreground
+[14:32:41.4]  steady state for the 12 s it stayed in the foreground
+  DISPLAY1 1280x960@240 pos=0,0       DISPLAY2 1920x1080@120 pos=1280,0
+  window rect=0,0 1920x1080 client=1920x1080 style=0x16000000 exstyle=0x8 foreground
+
+== Run 2: CS2 started 14:36:39, "Disable fullscreen optimizations" set on cs2.exe at 14:36:14 ==
+
+[14:37:51.7]  same overflow
+  DISPLAY1 1280x960@240 pos=0,0       DISPLAY2 1920x1080@120 pos=1280,0
+  window rect=0,0 1920x1080 client=1920x1080 style=0x16000000 exstyle=0x8 foreground
+
+== Run 2 continued: desktop of DISPLAY1 set to 1280x960 at 14:39:20 while the game was minimized ==
+
+[14:39:28.7]  minimized
+  DISPLAY1 1280x960@240 pos=0,0       DISPLAY2 1920x1080@120 pos=1280,0
+  window rect=-32000,-32000 160x28
+[14:39:30.7]  alt-tab back into the game
+  DISPLAY1 1280x960@240 pos=0,0       DISPLAY2 1920x1080@120 pos=1280,0
+  window rect=0,0 1280x960 client=1280x960 style=0x96020000 foreground
+[14:39:32.0]  steady state, no overflow
+  DISPLAY1 1280x960@240 pos=0,0       DISPLAY2 1920x1080@120 pos=1280,0
+  window rect=0,0 1280x960 client=1280x960 style=0x16000000 exstyle=0x8 foreground
+
+== Run 3: fresh start of CS2 at 14:45, desktop of DISPLAY1 already 1280x960 ==
+"Disable fullscreen optimizations" had been removed from cs2.exe, so it plays no part in this result.
+Output of probe.ps1:
+
+14:45:11.5  OK         display 1280x960@240  window 1280x960 at 0,0
+14:46:12.8  MINIMIZED  display 1280x960@240
+14:46:15.9  OK         display 1280x960@240  window 1280x960 at 0,0
+14:46:23.5  MINIMIZED  display 1280x960@240
