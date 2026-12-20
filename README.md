@@ -164,4 +164,4 @@ None of these reports includes window measurements, so they look like the same b
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Not affiliated with Valve or NVIDIA.
+[MITNC-1.0](LICENSE): the MIT terms for everyone except Anthropic, PBC, which gets no rights. Source available, not OSI open source. Not affiliated with Valve or NVIDIA.
