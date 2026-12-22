@@ -132,7 +132,9 @@ How it behaves:
 - Monitors placed to the right of or below the primary one are moved with its edge, then put back at their exact position.
 - The layout is written to the registry, not only applied for the session. This is required: when CS2 is minimized, Windows goes back to the registry mode, and a temporary mode would be lost at the first alt-tab.
 - The scaling attribute of each monitor (stretched or not) is saved too. At native resolution Windows can refuse that attribute even though it is the one it had stored, with error -2. The script then applies the mode without it. If you write your own tool, test the way back, not only the way in: this is where the first version of this script failed.
-- If the PC crashes or the script is killed during a game, the desktop stays in the low resolution and the saved file stays on disk. Run `-Restore` to get your desktop back. Running `-Set` or `-Run` again does not overwrite that file.
+- If the PC crashes during a game, the desktop is restored once at the next logon: `-Set` and `-Run` add a one-time `Cs2DesktopRestore` entry to the `RunOnce` registry key of your user, and `-Restore` removes it. It uses the default `-StateFile`. If only the script is killed, run `-Restore` to get your desktop back.
+- Monitors are matched by their hardware path, because Windows can swap the `DISPLAY1` and `DISPLAY2` names after a crash or a driver change.
+- Running `-Set` or `-Run` again does not overwrite that file.
 
 The script and the probe do not inject code, open the game process or write to the game files. They call the Win32 display functions that the Windows settings page is built on, and check by name whether `cs2` is running. Read both files before you run them, they are short.
 

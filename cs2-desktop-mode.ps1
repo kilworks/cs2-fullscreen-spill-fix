@@ -28,7 +28,7 @@ Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-public class Mode { public string Name; public int X, Y, W, H, Hz, Fixed; }
+public class Mode { public string Name, Id; public int X, Y, W, H, Hz, Fixed; }
 public static class Display {
   [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)] struct DEVMODE {
     [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dmDeviceName;
@@ -58,7 +58,10 @@ public static class Display {
       if (!EnumDisplayDevicesW(null, i, ref d, 0)) return r;
       if ((d.StateFlags & 1) == 0) continue;
       var m = Read(d.DeviceName, REGISTRY);
-      r.Add(new Mode { Name = d.DeviceName, X = m.X, Y = m.Y, W = m.W, H = m.H, Hz = m.Hz, Fixed = m.FixedOutput }); } }
+      // Windows can swap the DISPLAYn names after a crash or a driver change; the monitor interface path stays.
+      var mon = new DD(); mon.cb = Marshal.SizeOf(mon);
+      string id = EnumDisplayDevicesW(d.DeviceName, 0, ref mon, 1) ? mon.DeviceID : "";
+      r.Add(new Mode { Name = d.DeviceName, Id = id, X = m.X, Y = m.Y, W = m.W, H = m.H, Hz = m.Hz, Fixed = m.FixedOutput }); } }
   // The wanted refresh rate if the monitor has it at this size, else the highest one, 0 if the size does not exist.
   public static int BestHz(string name, int w, int h, int want) {
     int best = 0;
@@ -87,6 +90,16 @@ public static class Display {
 
 function Show-Layout { [Display]::Layout() | ForEach-Object { "$($_.Name) $($_.W)x$($_.H)@$($_.Hz) at $($_.X),$($_.Y)" } }
 
+# Runs once at the next logon, so a crash during the game does not leave the desktop in the game resolution.
+$RunOnce = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce'
+function Register-CrashRestore {
+  $cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" -Restore"
+  # shortcut: Windows ignores RunOnce commands over 260 characters, move the script to a shorter path if this warns.
+  if ($cmd.Length -gt 260) { Write-Warning 'Script path too long: no automatic restore after a crash.'; return }
+  if (-not (Test-Path $RunOnce)) { New-Item $RunOnce | Out-Null }
+  Set-ItemProperty $RunOnce -Name 'Cs2DesktopRestore' -Value $cmd
+}
+
 function Set-GameMode {
   $layout = [Display]::Layout()
   $main = $layout | Where-Object { $_.X -eq 0 -and $_.Y -eq 0 }
@@ -95,6 +108,7 @@ function Set-GameMode {
   if ($hz -eq 0) { throw "$($main.Name) has no ${Width}x${Height} mode. Create it in the NVIDIA Control Panel first." }
   # An existing state file is the real desktop of a run that was cut short: never overwrite it.
   if (-not (Test-Path -LiteralPath $StateFile)) { ConvertTo-Json @($layout) | Set-Content -LiteralPath $StateFile -Encoding utf8 }
+  Register-CrashRestore
   $oldW = $main.W; $oldH = $main.H
   foreach ($m in $layout) {
     if ($m.X -ge $oldW) { $m.X -= $oldW - $Width }
@@ -106,10 +120,15 @@ function Set-GameMode {
 
 function Restore-Desktop {
   if (-not (Test-Path -LiteralPath $StateFile)) { 'Nothing to restore.'; return }
+  $now = [Display]::Layout()
   $saved = foreach ($s in (Get-Content -LiteralPath $StateFile -Raw | ConvertFrom-Json)) {
-    $m = New-Object Mode; foreach ($f in 'Name','X','Y','W','H','Hz','Fixed') { $m.$f = $s.$f }; $m }
+    $m = New-Object Mode; foreach ($f in 'Name','X','Y','W','H','Hz','Fixed') { $m.$f = $s.$f }
+    $same = @($now | Where-Object { $s.Id -and $_.Id -eq $s.Id })
+    if ($same.Count -eq 1) { $m.Name = $same[0].Name }
+    $m }
   [Display]::Apply(@($saved))
   Remove-Item -LiteralPath $StateFile
+  Remove-ItemProperty $RunOnce -Name 'Cs2DesktopRestore' -ErrorAction SilentlyContinue
 }
 
 switch ($PSCmdlet.ParameterSetName) {
